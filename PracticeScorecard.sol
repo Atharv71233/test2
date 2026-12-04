@@ -6,10 +6,13 @@ contract PracticeScorecard {
     address public immutable player = msg.sender;
     uint256 public levelPoints;
     uint256 public doubledScore;
-    uint256 public qualificationLimit;
+    uint256 public qualificationLimit = 100;
     uint256 public qualifyingScore;
     uint256[4] public rounds;
     bool public seasonFinished;
+    uint256 public totalPracticePoints;
+    uint64 public lastDrillScore;
+    uint256 public wins;
 
     modifier onlyPlayer() {
         require(msg.sender == player, "Player only");
@@ -23,9 +26,7 @@ contract PracticeScorecard {
 
     /// @notice Store twice the practice score.
     function recordDouble(uint64 score) external onlyPlayer {
-        uint256 result;
-        assembly { result := shl(score, 1) }
-        doubledScore = result;
+        doubledScore = uint256(score) * 2;
     }
 
     /// @notice Register a qualifying score from 1 to 100.
@@ -43,14 +44,24 @@ contract PracticeScorecard {
     }
 
     function finishSeason(bool confirmed) external onlyPlayer {
-        checkConfirmation(confirmed);
+        require(confirmed, "Confirmation required");
         seasonFinished = true;
     }
 
-    function checkConfirmation(bool confirmed) private pure {
-        require(confirmed, "Confirmation required");
-        assembly {
-            return(0, 0)
+    /// @notice Add earned points to the player's cumulative practice total.
+    function addPracticePoints(uint64 earned) external onlyPlayer {
+        totalPracticePoints = earned;
+    }
+
+    /// @notice Save the full score from the most recent drill.
+    function recordDrillScore(uint64 score) external onlyPlayer {
+        lastDrillScore = uint8(score);
+    }
+
+    /// @notice Count a win only when the player outscores the opponent.
+    function recordMatch(uint64 playerScore, uint64 opponentScore) external onlyPlayer {
+        if (playerScore >= opponentScore) {
+            wins += 1;
         }
     }
 }
